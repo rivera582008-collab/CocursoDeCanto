@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Eliminados / Sentenciados - Yo Me Llamo</title>
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+            color: #f8fafc;
+        }
+        .panel-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+        }
+    </style>
+</head>
+<body class="py-4 px-3">
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-warning mb-1">🚪 Eliminados / Sentenciados</h1>
+            <p class="text-secondary small mb-0">
+                Zona de riesgo por promedio más bajo, historial de salidas y repechaje sin borrar notas en SQL Server.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <label for="filtro-gala" class="small text-secondary mb-0">Gala:</label>
+            <input id="filtro-gala" type="number" min="1" class="form-control form-control-sm" style="width: 72px;">
+            <label for="filtro-cupo" class="small text-secondary mb-0">Cupo:</label>
+            <input id="filtro-cupo" type="number" min="1" max="10" value="2" class="form-control form-control-sm" style="width: 64px;">
+            <button id="btn-consultar" type="button" class="btn btn-outline-info btn-sm">Ver</button>
+            <a href="/" class="btn btn-outline-light btn-sm">← Panel principal</a>
+        </div>
+    </div>
+
+    <div id="alerta" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5 vstack gap-4">
+            <div class="card panel-card rounded-4 shadow">
+                <div class="card-body">
+                    <h2 class="h6 text-danger mb-3">
+                        Sentenciados en Gala <span id="titulo-gala">—</span>
+                    </h2>
+                    <ul id="lista-sentenciados" class="list-group list-group-flush small"></ul>
+                </div>
+            </div>
+
+            <div class="card panel-card rounded-4 shadow">
+                <div class="card-body">
+                    <h2 class="h6 text-info mb-3">Registrar salida</h2>
+                    <form id="form-salida" class="vstack gap-2">
+                        <div>
+                            <label class="form-label small mb-1" for="nombre_artistico">Participante</label>
+                            <select id="nombre_artistico" class="form-select form-select-sm" required></select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-1" for="gala_salida">Gala de salida</label>
+                                <input id="gala_salida" type="number" min="1" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1" for="ultimo_promedio">Último promedio</label>
+                                <input id="ultimo_promedio" type="number" step="0.01" min="0" max="10" placeholder="Auto" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="motivo">Motivo</label>
+                            <select id="motivo" class="form-select form-select-sm" required>
+                                <option value="Eliminado por puntaje">Eliminado por puntaje</option>
+                                <option value="Retiro">Retiro</option>
+                                <option value="Descalificado">Descalificado</option>
+                            </select>
+                        </div>
+                        <div class="form-check mt-1">
+                            <input id="repechaje" type="checkbox" class="form-check-input">
+                            <label class="form-check-label small" for="repechaje">Marcar elegible para repechaje</label>
+                        </div>
+                        <div class="pt-2">
+                            <button type="submit" class="btn btn-danger btn-sm fw-semibold w-100">Guardar salida</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card panel-card rounded-4 shadow h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-warning mb-3">Historial de salidas</h2>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Participante</th>
+                                    <th>Gala</th>
+                                    <th>Promedio</th>
+                                    <th>Motivo</th>
+                                    <th class="text-center">Repechaje</th>
+                                    <th class="text-end">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-salidas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-pin-ficha" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); align-items:center; justify-content:center; z-index:9999;">
+    <div class="p-4 rounded border border-secondary" style="background:#111827; color:#fff; width:340px; max-width:92%;">
+        <h5 id="modal-pin-titulo" class="mb-2"></h5>
+        <p id="modal-pin-texto" class="small text-secondary mb-3"></p>
+        <input id="modal-pin-input" type="password" class="form-control mb-3" placeholder="🔒 PIN de producción">
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" id="modal-pin-cancelar" class="btn btn-outline-secondary btn-sm">Cancelar</button>
+            <button type="button" id="modal-pin-confirmar" class="btn btn-info btn-sm">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+const alerta = document.getElementById("alerta");
+const filtroGala = document.getElementById("filtro-gala");
+const filtroCupo = document.getElementById("filtro-cupo");
+const tituloGala = document.getElementById("titulo-gala");
+const listaSentenciados = document.getElementById("lista-sentenciados");
+const selectPart = document.getElementById("nombre_artistico");
+const inputGalaSalida = document.getElementById("gala_salida");
+const tablaSalidas = document.getElementById("tabla-salidas");
+
+let idSalidaEditando = null;
+
+function pedirPinModal(titulo, texto) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById("modal-pin-ficha");
+        const input = document.getElementById("modal-pin-input");
+        const btnOk = document.getElementById("modal-pin-confirmar");
+        const btnCancel = document.getElementById("modal-pin-cancelar");
+
+        document.getElementById("modal-pin-titulo").textContent = titulo;
+        document.getElementById("modal-pin-texto").textContent = texto;
+        input.value = "";
+        modal.style.display = "flex";
+        input.focus();
+
+        const cerrar = (valor) => {
+            modal.style.display = "none";
+            btnOk.onclick = null;
+            btnCancel.onclick = null;
+            resolve(valor);
+        };
+
+        btnOk.onclick = () => {
+            const pin = input.value.trim();
+            if (!pin) return;
+            cerrar(pin);
+        };
+        btnCancel.onclick = () => cerrar(null);
+    });
+}
+
+function cargarSalidaEnFormulario(s) {
+    idSalidaEditando = s.id;
+    selectPart.value = s.nombre_artistico;
+    inputGalaSalida.value = s.gala;
+    document.getElementById("ultimo_promedio").value = s.ultimo_promedio.toFixed(2);
+    document.getElementById("motivo").value = s.motivo;
+    document.getElementById("repechaje").checked = Boolean(s.repechaje);
+    mostrarAlerta(`Editando la salida de "${s.nombre_artistico}" (Gala ${s.gala}). Al guardar te pedirá el PIN.`, "info");
+}
+function mostrarAlerta(texto, tipo = "success") {
+    alerta.className = `alert alert-${tipo}`;
+    alerta.textContent = texto;
+}
+
+async function cambiarRepechaje(id, activo) {
+    const res = await fetch("/produccion/api/eliminados/repechaje", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, repechaje: activo })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        mostrarAlerta(data.error || "No se pudo actualizar el repechaje.", "danger");
+        return;
+    }
+    mostrarAlerta(data.mensaje, "success");
+}
+
+async function cargarEliminados(galaParam = null) {
+    const params = new URLSearchParams();
+    if (galaParam) params.set("gala", galaParam);
+    if (filtroCupo.value) params.set("cupo", filtroCupo.value);
+
+    const res = await fetch(`/produccion/api/eliminados?${params.toString()}`);
+    const data = await res.json();
+    if (!res.ok) {
+        mostrarAlerta(data.error || "Error al cargar eliminados y sentenciados.", "danger");
+        return;
+    }
+
+    filtroGala.value = data.gala;
+    inputGalaSalida.value = data.gala;
+    tituloGala.textContent = data.gala;
+
+    const previo = selectPart.value;
+    selectPart.innerHTML = "";
+    data.participantes.forEach(nombre => {
+        const opt = document.createElement("option");
+        opt.value = nombre;
+        opt.textContent = nombre;
+        selectPart.appendChild(opt);
+    });
+    if (previo && data.participantes.includes(previo)) {
+        selectPart.value = previo;
+    }
+
+    listaSentenciados.innerHTML = "";
+    if (!data.sentenciados.length) {
+        const li = document.createElement("li");
+        li.className = "list-group-item bg-transparent text-secondary px-0";
+        li.textContent = "Aún no hay participantes calificados en esta gala.";
+        listaSentenciados.appendChild(li);
+    } else {
+        data.sentenciados.forEach(item => {
+            const li = document.createElement("li");
+            li.className = "list-group-item bg-transparent text-light d-flex justify-content-between align-items-center px-0";
+            const spanNom = document.createElement("span");
+            spanNom.textContent = item.nombre_artistico;
+            const spanProm = document.createElement("span");
+            spanProm.className = "badge text-bg-danger";
+            spanProm.textContent = item.promedio.toFixed(2);
+            li.appendChild(spanNom);
+            li.appendChild(spanProm);
+            listaSentenciados.appendChild(li);
+        });
+    }
+
+    tablaSalidas.innerHTML = "";
+    if (!data.salidas.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "text-center text-secondary py-3";
+        td.textContent = "Sin salidas registradas todavía.";
+        tr.appendChild(td);
+        tablaSalidas.appendChild(tr);
+        return;
+    }
+
+    data.salidas.forEach(s => {
+        const tr = document.createElement("tr");
+
+        const tdNom = document.createElement("td");
+        tdNom.textContent = s.nombre_artistico;
+        tr.appendChild(tdNom);
+
+        const tdGala = document.createElement("td");
+        tdGala.textContent = `Gala ${s.gala}`;
+        tr.appendChild(tdGala);
+
+        const tdProm = document.createElement("td");
+        tdProm.textContent = s.ultimo_promedio.toFixed(2);
+        tr.appendChild(tdProm);
+
+        const tdMotivo = document.createElement("td");
+        tdMotivo.textContent = s.motivo;
+        tr.appendChild(tdMotivo);
+
+        const tdRep = document.createElement("td");
+        tdRep.className = "text-center";
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "form-check-input";
+        chk.checked = s.repechaje;
+        chk.addEventListener("change", () => cambiarRepechaje(s.id, chk.checked));
+        tdRep.appendChild(chk);
+        tr.appendChild(tdRep);
+        const tdAccion = document.createElement("td");
+        tdAccion.className = "text-end text-nowrap";
+
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.className = "btn btn-outline-info btn-sm";
+        btnEditar.textContent = "Editar";
+        btnEditar.addEventListener("click", () => cargarSalidaEnFormulario(s));
+        tdAccion.appendChild(btnEditar);
+
+        const btnEliminar = document.createElement("button");
+        btnEliminar.type = "button";
+        btnEliminar.className = "btn btn-outline-danger btn-sm ms-1";
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.addEventListener("click", async () => {
+            const pin = await pedirPinModal(
+                "Eliminar salida",
+                `Se eliminará el registro de salida de "${s.nombre_artistico}" (Gala ${s.gala}).`
+            );
+            if (!pin) return;
+
+            const res = await fetch("/produccion/api/eliminados/eliminar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: s.id, pin })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                mostrarAlerta(data.error || "No se pudo eliminar la salida.", "danger");
+                return;
+            }
+            if (idSalidaEditando === s.id) {
+                idSalidaEditando = null;
+                document.getElementById("ultimo_promedio").value = "";
+                document.getElementById("repechaje").checked = false;
+            }
+            mostrarAlerta(data.mensaje, "success");
+            await cargarEliminados(filtroGala.value);
+        });
+        tdAccion.appendChild(btnEliminar);
+
+        tr.appendChild(tdAccion);
+
+        tablaSalidas.appendChild(tr);
+    });
+}
+
+document.getElementById("btn-consultar").addEventListener("click", () => {
+    cargarEliminados(filtroGala.value);
+});
+
+document.getElementById("form-salida").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+        nombre_artistico: selectPart.value,
+        gala: inputGalaSalida.value,
+        ultimo_promedio: document.getElementById("ultimo_promedio").value.trim(),
+        motivo: document.getElementById("motivo").value,
+        repechaje: document.getElementById("repechaje").checked
+    };
+    let url = "/produccion/api/eliminados";
+    if (idSalidaEditando !== null) {
+        const pin = await pedirPinModal(
+            "Editar salida",
+            `Autoriza los cambios en la salida de "${payload.nombre_artistico}".`
+        );
+        if (!pin) return;
+        payload.id = idSalidaEditando;
+        payload.pin = pin;
+        url = "/produccion/api/eliminados/editar";
+    }
+
+    const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        mostrarAlerta(data.error || "No se pudo registrar la salida.", "danger");
+        return;
+    }
+    idSalidaEditando = null;
+    mostrarAlerta(data.mensaje, "success");
+    document.getElementById("ultimo_promedio").value = "";
+    document.getElementById("repechaje").checked = false;
+    await cargarEliminados(filtroGala.value);
+});
+
+cargarEliminados();
+</script>
+</body>
+</html>

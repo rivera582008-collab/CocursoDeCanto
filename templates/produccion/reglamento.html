@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Reglamento de Gala - Yo Me Llamo</title>
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+            color: #f8fafc;
+        }
+        .panel-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+        }
+    </style>
+</head>
+<body class="py-4 px-3">
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-warning mb-1">📘 Reglamento de Gala</h1>
+            <p class="text-secondary small mb-0">
+                Guía oficial para jueces y producción durante cada noche en vivo.
+            </p>
+        </div>
+        <a href="/" class="btn btn-outline-light btn-sm">← Panel principal</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card panel-card rounded-4 shadow h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-warning mb-3">1. Escala de calificación (1.0 a 10.0)</h2>
+                    <ul class="small text-light-emphasis mb-0 vstack gap-2">
+                        <li><strong>9.0 – 10.0:</strong> Imitación sobresaliente en timbre, afinación, fraseo y carácter escénico.</li>
+                        <li><strong>7.5 – 8.9:</strong> Presentación sólida con parecido claro y detalles menores por pulir.</li>
+                        <li><strong>5.5 – 7.4:</strong> Desempeño aceptable, pero con desajustes vocales o de caracterización.</li>
+                        <li><strong>1.0 – 5.4:</strong> Falta de parecido vocal, fallas graves de ritmo o letra incompleta.</li>
+                        <li>Cada voto enviado desde <code>Cabina De Jueces</code> queda bloqueado en ese turno hasta cambiar de participante.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card panel-card rounded-4 shadow h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-info mb-3">2. Reglas de desempate</h2>
+                    <ol class="small text-light-emphasis mb-0 vstack gap-2">
+                        <li>Se compara primero la <strong>suma total</strong> de los jueces activos en la gala.</li>
+                        <li>Si persiste el empate, prevalece la <strong>nota individual más alta</strong> obtenida esa noche.</li>
+                        <li>Si siguen igualados, el jurado delibera y emite un voto de desempate en vivo.</li>
+                        <li>En el corte de sentencia, todos los empatados en el último puesto entran a zona de riesgo.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card panel-card rounded-4 shadow h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-danger mb-3">3. Criterio de sentencia y salida</h2>
+                    <ul class="small text-light-emphasis mb-0 vstack gap-2">
+                        <li>Al cierre de la gala quedan sentenciados los promedios más bajos según el cupo definido por producción.</li>
+                        <li>Toda salida se registra en el historial como <strong>Eliminado por puntaje</strong>, <strong>Retiro</strong> o <strong>Descalificado</strong>.</li>
+                        <li>Las calificaciones de galas anteriores se conservan intactas en SQL Server.</li>
+                        <li>Producción puede activar la marca opcional de <strong>repechaje</strong> para galas especiales.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card panel-card rounded-4 shadow h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-success mb-3">4. Normas de escenario</h2>
+                    <ul class="small text-light-emphasis mb-0 vstack gap-2">
+                        <li>Estar listo en camerino al menos dos turnos antes del orden asignado en repertorio.</li>
+                        <li>Confirmar pista, tonalidad y micrófono con consola antes de abrir la presentación.</li>
+                        <li>No se permite voz guía principal en la pista; solo coros de apoyo autorizados.</li>
+                        <li>Mantener el personaje desde el ingreso hasta el cierre de la devolución del jurado.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

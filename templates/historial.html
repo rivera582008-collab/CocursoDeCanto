@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Historial de Galas - Yo Me Llamo</title>
+    <style>
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.22), transparent 48%),
+                radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.14), transparent 40%),
+                linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+            color: #f8fafc;
+            text-align: center;
+        }
+        .top-bar {
+            width: 95%;
+            max-width: 1200px;
+        }
+        .btn-volver {
+            background: rgba(30, 41, 59, 0.72);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            backdrop-filter: blur(8px);
+            transition: all 0.25s ease;
+        }
+        .btn-volver:hover {
+            background: linear-gradient(135deg, #f5c542, #d4af37);
+            color: #0f172a;
+            border-color: #f5c542;
+            transform: translateY(-2px);
+        }
+        h1 {
+            color: #f5c542;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 24px rgba(245, 197, 66, 0.35);
+        }
+        .filtros select {
+            background-color: rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            border: 2px solid rgba(245, 197, 66, 0.65);
+            cursor: pointer;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .filtros select:focus {
+            background-color: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border-color: #f5c542;
+            box-shadow: 0 0 0 0.2rem rgba(245, 197, 66, 0.25);
+        }
+        .tabla-marco {
+            width: 95%;
+            max-width: 1200px;
+        }
+        table {
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+            font-size: 19px;
+        }
+        th {
+            background: linear-gradient(135deg, #f5c542 0%, #d4af37 100%);
+            color: #0f172a;
+            padding: 15px 12px;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            border: none;
+        }
+        th:first-child {
+            border-top-left-radius: 14px;
+        }
+        th:last-child {
+            border-top-right-radius: 14px;
+        }
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            background: rgba(30, 41, 59, 0.58);
+            color: #f8fafc;
+            vertical-align: middle;
+            transition: background 0.2s ease;
+        }
+        tbody tr:not(.separador-gala):hover td {
+            background: rgba(56, 189, 248, 0.14);
+        }
+        .nombre {
+            text-align: left;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .destacado {
+            color: #f5c542;
+            font-weight: 800;
+        }
+        .badge-gala {
+            background: rgba(15, 23, 42, 0.85);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .separador-gala td {
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.95) 50%, rgba(15, 23, 42, 0.92) 100%);
+            background-clip: padding-box;
+            color: #f5c542;
+            font-weight: 800;
+            font-size: 19px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            border-top: 26px solid transparent;
+            border-bottom: none;
+            box-shadow: inset 0 2px 0 #f5c542, inset 0 -2px 0 rgba(245, 197, 66, 0.65);
+            padding: 13px 16px;
+            text-align: center;
+        }
+        .separador-gala:first-child td {
+            border-top: 10px solid transparent;
+        }
+    </style>
+</head>
+<body class="p-3 p-md-4 m-0">
+
+    <div class="top-bar d-flex justify-content-between align-items-center mx-auto mb-3">
+        <a href="/" class="btn-volver btn btn-sm text-decoration-none rounded-pill px-3 py-2 fw-semibold">⬅ Menú Principal</a>
+        <span class="badge rounded-pill px-3 py-2 border border-secondary border-opacity-50" style="color: #cbd5e1; background: rgba(30, 41, 59, 0.7);">Archivo Histórico SQL Server</span>
+    </div>
+
+    <h1 class="display-6 fw-bold mt-2 mb-4">📜 HISTORIAL DE NOTAS POR GALA</h1>
+
+    <div class="filtros d-inline-flex align-items-center justify-content-center gap-2 mb-4">
+        <label for="filtroGala" class="fw-semibold m-0" style="font-size: 18px;">Ver:</label>
+        <select id="filtroGala" class="form-select w-auto rounded-3 px-3 py-2 fs-6" onchange="renderizarTabla()">
+            <option value="TODAS">Todas las Galas (Detalle)</option>
+            <option value="ACUMULADO">🏆 Acumulado General (Suma de todas las galas)</option>
+        </select>
+    </div>
+
+    <div class="tabla-marco table-responsive mx-auto">
+        <table class="align-middle">
+            <thead id="encabezadoTabla"></thead>
+            <tbody id="cuerpoTabla">
+                <tr><td colspan="7">Cargando historial desde SQL Server...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+        <script>
+        let todosLosRegistros = [];
+
+        async function cargarHistorial() {
+            const res = await fetch("/api/historial");
+            const datos = await res.json();
+            todosLosRegistros = datos.registros || [];
+
+            // Llenar opciones dinámicas de Gala 1, Gala 2, etc.
+            const select = document.getElementById("filtroGala");
+            const galasUnicas = [...new Set(todosLosRegistros.map(r => r.gala))];
+
+            galasUnicas.forEach(numGala => {
+                const opt = document.createElement("option");
+                opt.value = numGala;
+                opt.text = "Gala " + numGala;
+                select.appendChild(opt);
+            });
+
+            renderizarTabla();
+        }
+
+        function renderizarTabla() {
+            const filtro = document.getElementById("filtroGala").value;
+            const thead = document.getElementById("encabezadoTabla");
+            const tbody = document.getElementById("cuerpoTabla");
+            tbody.innerHTML = "";
+
+            if (todosLosRegistros.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7">Aún no hay calificaciones guardadas en SQL Server.</td></tr>`;
+                return;
+            }
+
+            // Vista Acumulada: suma los puntos de cada participante en todas las galas
+            if (filtro === "ACUMULADO") {
+                thead.innerHTML = `
+                    <tr>
+                        <th>Pos.</th>
+                        <th style="text-align: left;">Participante</th>
+                        <th>Galas Cantadas</th>
+                        <th>Puntos Totales</th>
+                        <th>Promedio Global</th>
+                    </tr>
+                `;
+
+                const mapa = {};
+                todosLosRegistros.forEach(r => {
+                    const nombrePart = r.nombre ?? "Sin nombre";
+                    if (!mapa[nombrePart]) {
+                        mapa[nombrePart] = { nombre: nombrePart, galas: 0, sumaTotal: 0, sumaPromedios: 0 };
+                    }
+                    mapa[nombrePart].galas += 1;
+                    mapa[nombrePart].sumaTotal += r.suma;
+                    mapa[nombrePart].sumaPromedios += r.promedio;
+                });
+
+                const acumulado = Object.values(mapa)
+                    .map(p => ({
+                        ...p,
+                        promedioGlobal: (p.sumaPromedios / p.galas).toFixed(2)
+                    }))
+                    .sort((a, b) => b.promedioGlobal - a.promedioGlobal);
+
+                acumulado.forEach((p, idx) => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="destacado">${idx + 1}°</td>
+                            <td class="nombre">${p.nombre}</td>
+                            <td>${p.galas}</td>
+                            <td>${p.sumaTotal.toFixed(2)}</td>
+                            <td class="destacado">${p.promedioGlobal}</td>
+                        </tr>
+                    `;
+                });
+                return;
+            }
+
+            // Vista Detallada (Todas o una Gala específica) con jueces dinámicos e invitados
+            const filtrados = filtro === "TODAS"
+                ? todosLosRegistros
+                : todosLosRegistros.filter(r => r.gala == filtro);
+
+            const nombresJueces = [];
+            filtrados.forEach(r => {
+                (r.detalle_jueces || []).forEach(dj => {
+                    if (!nombresJueces.includes(dj.nombre)) {
+                        nombresJueces.push(dj.nombre);
+                    }
+                });
+            });
+
+            thead.innerHTML = `
+                <tr>
+                    <th>Gala</th>
+                    <th style="text-align: left;">Participante</th>
+                    ${nombresJueces.map(nombre => `<th>${nombre}</th>`).join("")}
+                    <th>Suma</th>
+                    <th>Promedio</th>
+                </tr>
+            `;
+
+            const totalColumnas = nombresJueces.length + 4;
+            let galaAnterior = null;
+
+            filtrados.forEach(r => {
+                if (filtro === "TODAS" && r.gala !== galaAnterior) {
+                    tbody.innerHTML += `
+                        <tr class="separador-gala">
+                            <td colspan="${totalColumnas}">🎤 GALA ${r.gala}</td>
+                        </tr>
+                    `;
+                    galaAnterior = r.gala;
+                }
+
+                const mapa = {};
+                (r.detalle_jueces || []).forEach(dj => {
+                    mapa[dj.nombre] = dj.nota;
+                });
+
+                const celdas = nombresJueces
+                    .map(nombre => `<td>${mapa[nombre] !== undefined ? mapa[nombre] : "—"}</td>`)
+                    .join("");
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><span class="badge-gala">Gala ${r.gala}</span></td>
+                        <td class="nombre">${r.nombre ?? "Sin nombre"}</td>
+                        ${celdas}
+                        <td>${r.suma}</td>
+                        <td class="destacado">${r.promedio}</td>
+                    </tr>
+                `;
+            });
+        }               
+        cargarHistorial();
+    </script>
+
+</body>
+</html>
+

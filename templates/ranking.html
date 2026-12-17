@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Tabla General - Yo Me Llamo</title>
+
+    <style>
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.22), transparent 48%),
+                radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.14), transparent 40%),
+                linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+            color: #f8fafc;
+            text-align: center;
+        }
+        .top-bar {
+            width: 95%;
+            max-width: 1150px;
+        }
+        .btn-volver {
+            background: rgba(30, 41, 59, 0.72);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            backdrop-filter: blur(8px);
+            transition: all 0.25s ease;
+        }
+        .btn-volver:hover {
+            background: linear-gradient(135deg, #f5c542, #d4af37);
+            color: #0f172a;
+            border-color: #f5c542;
+            transform: translateY(-2px);
+        }
+        h1 {
+            color: #f5c542;
+            letter-spacing: 2.5px;
+            text-shadow: 0 4px 24px rgba(245, 197, 66, 0.35);
+        }
+        .tabla-marco {
+            width: 95%;
+            max-width: 1150px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            backdrop-filter: blur(10px);
+            background: rgba(15, 23, 42, 0.78);
+        }
+        table {
+            width: 100%;
+            margin: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 22px;
+        }
+        th {
+            background: linear-gradient(135deg, #f5c542 0%, #d4af37 100%);
+            color: #0f172a;
+            padding: 16px 14px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: none;
+        }
+        td {
+            padding: 16px 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            background: rgba(30, 41, 59, 0.55);
+            color: #f8fafc;
+            vertical-align: middle;
+            transition: all 0.3s ease;
+        }
+        tbody tr:hover td {
+            background: rgba(56, 189, 248, 0.14);
+        }
+        .nombre {
+            text-align: left;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .destacado {
+            color: #f5c542;
+            font-weight: 800;
+            text-shadow: 0 2px 12px rgba(245, 197, 66, 0.3);
+        }
+        .primero td {
+            background: linear-gradient(90deg, rgba(66, 52, 16, 0.92) 0%, rgba(38, 32, 11, 0.88) 100%);
+            border-top: 2px solid #f5c542;
+            border-bottom: 2px solid #f5c542;
+            font-size: 25px;
+        }
+        .empate td {
+            background: rgba(59, 34, 84, 0.55);
+            border-left: 4px solid #a855f7;
+        }
+        .mensaje-espera {
+            color: #94a3b8;
+            font-size: 20px;
+            padding: 40px;
+        }
+    </style>
+</head>
+<body class="p-3 p-md-4 m-0">
+
+    <div class="top-bar d-flex justify-content-between align-items-center mx-auto mb-3">
+        <a href="/" class="btn-volver btn btn-sm text-decoration-none rounded-pill px-3 py-2 fw-semibold">⬅ Menú Principal</a>
+        <span id="infoGala" class="badge rounded-pill px-4 py-2 fs-6 border border-warning bg-warning bg-opacity-10" style="color: #d4af37; font-weight: bold;">GALA 1</span>
+    </div>
+
+    <h1 class="display-5 fw-bold mt-2 mb-4 text-uppercase">🏆 TABLA DE POSICIONES</h1>
+
+    <div class="tabla-marco table-responsive rounded-4 shadow-lg mx-auto">
+        <table class="align-middle mb-0">
+            <thead id="encabezadoTabla"></thead>
+            <tbody id="cuerpoTabla"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function cargarRanking() {
+            try {
+                const res = await fetch("/estado", { cache: "no-store" });
+                const datos = await res.json();
+
+                document.getElementById("infoGala").innerText = "GALA " + (datos.numero_gala || 1);
+
+                const jueces = datos.jueces || [];
+                const listaCompleta = datos.ranking || [];
+                const total = listaCompleta.length;
+                const revelados = datos.revelados_ranking || 0;
+
+                const thead = document.getElementById("encabezadoTabla");
+                thead.innerHTML = `
+                    <tr>
+                        <th>Pos.</th>
+                        <th style="text-align: left;">Participante</th>
+                        ${jueces.map(j => `<th>${j.nombre}</th>`).join("")}
+                        <th>Suma</th>
+                        <th>Promedio</th>
+                    </tr>
+                `;
+
+                const tbody = document.getElementById("cuerpoTabla");
+                const totalColumnas = jueces.length + 4;
+
+                if (total === 0) {
+                    tbody.innerHTML = ``;
+                    return;
+                }
+
+                if (revelados === 0) {
+                    tbody.innerHTML = ``;
+                    return;
+                }
+
+                const inicio = Math.max(total - revelados, 0);
+                const visibles = listaCompleta.slice(inicio);
+
+                tbody.innerHTML = visibles.map((p, i) => {
+                    const puesto = inicio + i + 1;
+                    const empataConAnterior = i > 0 && p.promedio === visibles[i - 1].promedio;
+                    const empataConSiguiente = i < visibles.length - 1 && p.promedio === visibles[i + 1].promedio;
+                    const claseFila = puesto === 1 ? "primero" : (empataConAnterior || empataConSiguiente ? "empate" : "");
+                    const corona = puesto === 1 ? "👑 " : "";
+
+                    const mapaNotas = {};
+                    (p.detalle_jueces || []).forEach(dj => {
+                        mapaNotas[dj.nombre] = dj.nota;
+                    });
+
+                    const celdasNotas = jueces.map(j => {
+                        const nota = mapaNotas[j.nombre] !== undefined ? mapaNotas[j.nombre] : "-";
+                        return `<td>${nota}</td>`;
+                    }).join("");
+
+                    return `
+                        <tr class="${claseFila}">
+                            <td class="destacado">${corona}${puesto}°</td>
+                            <td class="nombre">${p.nombre}</td>
+                            ${celdasNotas}
+                            <td>${p.suma}</td>
+                            <td class="destacado">${p.promedio}</td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                console.error("Error cargando el ranking:", err);
+            }
+        }
+
+        setInterval(cargarRanking, 1000);
+        cargarRanking();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Ficha de Concursantes - Yo Me Llamo</title>
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+            color: #f8fafc;
+        }
+        .panel-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+        }
+    </style>
+</head>
+<body class="py-4 px-3">
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-warning mb-1">🪪 Ficha de Concursantes</h1>
+            <p class="text-secondary small mb-0">
+                Datos privados de inscripción sin alterar el nombre artístico en /pantalla ni /ranking.
+            </p>
+        </div>
+        <a href="/" class="btn btn-outline-light btn-sm">← Panel principal</a>
+    </div>
+
+    <div id="alerta" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card panel-card rounded-4 shadow">
+                <div class="card-body">
+                    <h2 class="h6 text-info mb-3">Crear o editar ficha</h2>
+                    <form id="form-ficha" class="vstack gap-2">
+                        <div>
+                            <label class="form-label small mb-1" for="nombre_artistico">Nombre artístico público</label>
+                            <select id="nombre_artistico" class="form-select form-select-sm" required></select>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="nombre_real">Nombre real</label>
+                            <input id="nombre_real" type="text" class="form-control form-control-sm" required>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="artista_imita">Artista que imita</label>
+                            <input id="artista_imita" type="text" class="form-control form-control-sm" required>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="telefono">Teléfono</label>
+                            <input id="telefono" type="text" class="form-control form-control-sm">
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="contacto_emergencia">Contacto de emergencia</label>
+                            <input id="contacto_emergencia" type="text" class="form-control form-control-sm">
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="notas_internas">Notas internas de producción</label>
+                            <textarea id="notas_internas" rows="3" class="form-control form-control-sm"></textarea>
+                        </div>
+                        <div class="d-flex gap-2 pt-2">
+                            <button type="submit" class="btn btn-info btn-sm fw-semibold">Guardar ficha</button>
+                            <button type="button" id="btn-limpiar" class="btn btn-outline-secondary btn-sm">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card panel-card rounded-4 shadow h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-warning mb-3">Fichas registradas</h2>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Artístico</th>
+                                    <th>Nombre real</th>
+                                    <th>Imita a</th>
+                                    <th>Teléfono</th>
+                                    <th class="text-end">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-fichas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+</div>
+<div id="modal-pin-ficha" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); align-items:center; justify-content:center; z-index:9999;">
+    <div class="p-4 rounded border border-secondary" style="background:#111827; color:#fff; width:340px; max-width:92%;">
+        <h5 id="modal-pin-titulo" class="mb-2"></h5>
+        <p id="modal-pin-texto" class="small text-secondary mb-3"></p>
+        <input id="modal-pin-input" type="password" class="form-control mb-3" placeholder="🔒 PIN de producción">
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" id="modal-pin-cancelar" class="btn btn-outline-secondary btn-sm">Cancelar</button>
+            <button type="button" id="modal-pin-confirmar" class="btn btn-info btn-sm">Confirmar</button>
+        </div>
+    </div>
+</div>
+<script>
+const alerta = document.getElementById("alerta");
+const selectArt = document.getElementById("nombre_artistico");
+const tabla = document.getElementById("tabla-fichas");
+let fichasCache = [];
+
+function mostrarAlerta(texto, tipo = "success") {
+    alerta.className = `alert alert-${tipo}`;
+    alerta.textContent = texto;
+}
+
+function cargarEnFormulario(nombreArtistico) {
+    selectArt.value = nombreArtistico;
+    const f = fichasCache.find(item => item.nombre_artistico === nombreArtistico);
+    document.getElementById("nombre_real").value = f ? f.nombre_real : "";
+    document.getElementById("artista_imita").value = f ? f.artista_imita : "";
+    document.getElementById("telefono").value = f ? f.telefono : "";
+    document.getElementById("contacto_emergencia").value = f ? f.contacto_emergencia : "";
+    document.getElementById("notas_internas").value = f ? f.notas_internas : "";
+}
+
+async function cargarFichas() {
+    const res = await fetch("/produccion/api/fichas");
+    const data = await res.json();
+    if (!res.ok) {
+        mostrarAlerta(data.error || "Error al cargar fichas.", "danger");
+        return;
+    }
+
+    const seleccionPrevia = selectArt.value;
+    selectArt.innerHTML = "";
+    data.participantes.forEach(nombre => {
+        const opt = document.createElement("option");
+        opt.value = nombre;
+        opt.textContent = nombre;
+        selectArt.appendChild(opt);
+    });
+    if (seleccionPrevia && data.participantes.includes(seleccionPrevia)) {
+        selectArt.value = seleccionPrevia;
+    }
+
+    fichasCache = data.fichas;
+    tabla.innerHTML = "";
+    if (!fichasCache.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.className = "text-center text-secondary py-3";
+        td.textContent = "Aún no hay fichas guardadas.";
+        tr.appendChild(td);
+        tabla.appendChild(tr);
+        return;
+    }
+
+    fichasCache.forEach(f => {
+        const tr = document.createElement("tr");
+        [f.nombre_artistico, f.nombre_real, f.artista_imita, f.telefono || "—"].forEach(val => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+        });
+        const tdAccion = document.createElement("td");
+        tdAccion.className = "text-end";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-outline-info btn-sm";
+        btn.textContent = "Editar";
+        btn.addEventListener("click", () => cargarEnFormulario(f.nombre_artistico));
+        tdAccion.appendChild(btn);
+        tr.appendChild(tdAccion);
+        tabla.appendChild(tr);
+
+        const btnEliminar = document.createElement("button");
+        btnEliminar.type = "button";
+        btnEliminar.className = "btn btn-outline-danger btn-sm ms-1";
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.addEventListener("click", async () => {
+            const pin = await pedirPinModal(
+                "Eliminar ficha",
+                `Se eliminará la ficha privada de "${f.nombre_artistico}".`
+            );
+            if (!pin) return;
+
+            const res = await fetch("/produccion/api/fichas/eliminar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nombre_artistico: f.nombre_artistico, pin })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                mostrarAlerta(data.error || "No se pudo eliminar la ficha.", "danger");
+                return;
+            }
+            mostrarAlerta(data.mensaje, "success");
+            await cargarFichas();
+        });
+        tdAccion.appendChild(btnEliminar);
+
+    });
+}
+
+selectArt.addEventListener("change", () => cargarEnFormulario(selectArt.value));
+
+document.getElementById("btn-limpiar").addEventListener("click", () => {
+    document.getElementById("form-ficha").reset();
+});
+
+document.getElementById("form-ficha").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+        nombre_artistico: selectArt.value,
+        nombre_real: document.getElementById("nombre_real").value.trim(),
+        artista_imita: document.getElementById("artista_imita").value.trim(),
+        telefono: document.getElementById("telefono").value.trim(),
+        contacto_emergencia: document.getElementById("contacto_emergencia").value.trim(),
+        notas_internas: document.getElementById("notas_internas").value.trim()
+    };
+    const pin = await pedirPinModal(
+        "Guardar cambios",
+        `Autoriza guardar la ficha de "${payload.nombre_artistico}".`
+    );
+    if (!pin) return;
+    payload.pin = pin;
+    const res = await fetch("/produccion/api/fichas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        mostrarAlerta(data.error || "No se pudo guardar la ficha.", "danger");
+        return;
+    }
+    mostrarAlerta(data.mensaje, "success");
+    await cargarFichas();
+});
+function pedirPinModal(titulo, texto) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById("modal-pin-ficha");
+        const input = document.getElementById("modal-pin-input");
+        const btnOk = document.getElementById("modal-pin-confirmar");
+        const btnCancel = document.getElementById("modal-pin-cancelar");
+
+        document.getElementById("modal-pin-titulo").textContent = titulo;
+        document.getElementById("modal-pin-texto").textContent = texto;
+        input.value = "";
+        modal.style.display = "flex";
+        input.focus();
+
+        const cerrar = (valor) => {
+            modal.style.display = "none";
+            btnOk.onclick = null;
+            btnCancel.onclick = null;
+            resolve(valor);
+        };
+
+        btnOk.onclick = () => {
+            const pin = input.value.trim();
+            if (!pin) return;
+            cerrar(pin);
+        };
+        btnCancel.onclick = () => cerrar(null);
+    });
+}
+
+cargarFichas();
+</script>
+</body>
+</html>

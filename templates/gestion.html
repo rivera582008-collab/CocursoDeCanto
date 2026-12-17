@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Gestión de Competencia - Yo Me Llamo</title>
+   <style>
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.22), transparent 48%),
+                radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.14), transparent 40%),
+                linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+            color: #f8fafc;
+        }
+        .top-bar {
+            max-width: 1050px;
+        }
+        .btn-volver {
+            background: rgba(30, 41, 59, 0.72);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            backdrop-filter: blur(8px);
+            transition: all 0.25s ease;
+        }
+        .btn-volver:hover {
+            background: linear-gradient(135deg, #f5c542, #d4af37);
+            color: #0f172a;
+            border-color: #f5c542;
+            transform: translateY(-2px);
+        }
+        h1 {
+            text-align: center;
+            color: #f5c542;
+            letter-spacing: 1.5px;
+            text-shadow: 0 4px 22px rgba(245, 197, 66, 0.35);
+        }
+        .subtitulo {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+        .grid-crud {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            max-width: 1050px;
+            margin: auto;
+        }
+        .card {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-top: 4px solid #38bdf8;
+            backdrop-filter: blur(10px);
+            color: #f8fafc !important;
+        }
+        .card h2 {
+            color: #38bdf8;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            padding-bottom: 12px;
+        }
+        .form-agregar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            background-color: rgba(9, 14, 26, 0.85);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 16px;
+        }
+        input::placeholder {
+            color: #94a3b8;
+        }
+        input:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.22);
+        }
+        button {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        button:hover {
+            filter: brightness(1.08);
+            transform: scale(1.02);
+        }
+        .btn-crear {
+            background: #2ecc71;
+            color: #0f172a;
+        }
+        .btn-editar {
+            background: #f5c542;
+            color: #0f172a;
+        }
+        .btn-eliminar {
+            background: #ef4444;
+            color: white;
+        }
+        .item-lista {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(9, 14, 26, 0.72);
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #f8fafc !important;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .item-lista:hover {
+            border-color: rgba(56, 189, 248, 0.45);
+            transform: translateX(3px);
+        }
+        .item-nombre,
+        .item-lista span,
+        .item-lista strong {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f8fafc !important;
+        }
+        .acciones {
+            display: flex;
+            gap: 8px;
+        }
+        #alerta {
+            text-align: center;
+            font-weight: bold;
+            font-size: 17px;
+            min-height: 25px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body class="p-3 p-md-4 m-0">
+
+    <div class="top-bar d-flex justify-content-between align-items-center mx-auto mb-3">
+        <a href="/" class="btn-volver btn btn-sm text-decoration-none rounded-pill px-3 py-2 fw-semibold">⬅ Menú Principal</a>
+        <span id="galaTag" class="badge rounded-pill px-4 py-2 fs-6 border border-warning bg-warning bg-opacity-10" style="color: #facc15; font-weight: bold;">GALA 1</span>
+    </div>
+
+    <h1 class="h2 fw-bold mb-2">⚙️ GESTIÓN DE PARTICIPANTES Y JUECES</h1>
+    <p class="subtitulo mb-4">Los eliminados salen de las próximas galas pero mantienen intactas sus notas anteriores en SQL Server.</p>
+
+    <div id="alerta"></div>
+
+    <div class="grid-crud">
+        <!-- SECCIÓN PARTICIPANTES -->
+        <div class="card rounded-4 shadow-lg p-4">
+            <h2 class="h4 fw-bold mt-0 mb-3">🎤 Participantes Activos</h2>
+            <div class="form-agregar">
+                <input type="text" id="nuevoParticipante" placeholder="Nombre del imitador (Ej: Luis Miguel)">
+                <button class="btn-crear" onclick="agregarParticipante()">+ Agregar</button>
+            </div>
+            <div id="listaParticipantes"></div>
+        </div>
+
+        <!-- SECCIÓN JUECES -->
+        <div class="card rounded-4 shadow-lg p-4" style="border-top-color: #d4af37;">
+            <h2 class="h4 fw-bold mt-0 mb-3" style="color: #d4af37;">⚖️ Panel de Jueces</h2>
+            <div class="form-agregar">
+                <input type="text" id="nuevoJuez" placeholder="Nombre del juez">
+                <button class="btn-crear" onclick="agregarJuez()">+ Agregar</button>
+            </div>
+            <div id="listaJueces"></div>
+        </div>
+    </div>
+<div id="modal-crud" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; z-index:9999;">
+    <div style="background:#0f172a; color:#f8fafc; border:1px solid #334155; border-radius:12px; padding:22px; width:360px; max-width:92%; box-shadow:0 20px 45px rgba(0,0,0,0.55); font-family:inherit;">
+        <h3 id="modal-crud-titulo" style="margin:0 0 6px; font-size:18px; color:#38bdf8;"></h3>
+        <p id="modal-crud-texto" style="margin:0 0 14px; font-size:13px; color:#94a3b8; line-height:1.4;"></p>
+
+        <input id="modal-crud-nombre" type="text" placeholder="Nuevo nombre"
+               style="display:none; width:100%; box-sizing:border-box; padding:10px 12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#020617; color:#f8fafc; font-size:14px; outline:none;">
+
+        <input id="modal-crud-pin" type="password" placeholder="🔒 PIN de producción"
+               style="width:100%; box-sizing:border-box; padding:10px 12px; margin-bottom:16px; border-radius:8px; border:1px solid #334155; background:#020617; color:#f8fafc; font-size:14px; outline:none;">
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" id="modal-crud-cancelar"
+                    style="padding:8px 14px; border-radius:8px; border:1px solid #475569; background:transparent; color:#cbd5e1; cursor:pointer; font-size:13px;">
+                Cancelar
+            </button>
+            <button type="button" id="modal-crud-ok"
+                    style="padding:8px 14px; border-radius:8px; border:none; background:#06b6d4; color:#020617; font-weight:700; cursor:pointer; font-size:13px;">
+                Confirmar
+            </button>
+        </div>
+    </div>
+</div>
+
+    <script>
+        function notificar(texto, esError = false) {
+            const el = document.getElementById("alerta");
+            el.style.color = esError ? "#f87171" : "#4ade80";
+            el.innerText = texto;
+        }
+
+        // --- PARTICIPANTES ---
+        async function agregarParticipante() {
+            const input = document.getElementById("nuevoParticipante");
+            const nombre = input.value.trim();
+            if (!nombre) return notificar("Escribe un nombre primero", true);
+
+            const res = await fetch("/api/participantes", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nombre })
+            });
+            const datos = await res.json();
+            notificar(datos.mensaje || datos.error, !res.ok);
+            if (res.ok) { input.value = ""; cargarDatos(); }
+        }
+
+    function abrirModalCrud({ titulo, texto, mostrarNombre = false, valorInicial = "", peligro = false }) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById("modal-crud");
+        const inputNombre = document.getElementById("modal-crud-nombre");
+        const inputPin = document.getElementById("modal-crud-pin");
+        const btnOk = document.getElementById("modal-crud-ok");
+        const btnCancel = document.getElementById("modal-crud-cancelar");
+
+        document.getElementById("modal-crud-titulo").textContent = titulo;
+        document.getElementById("modal-crud-texto").textContent = texto;
+
+        inputNombre.style.display = mostrarNombre ? "block" : "none";
+        inputNombre.value = valorInicial;
+        inputPin.value = "";
+
+        btnOk.style.background = peligro ? "#ef4444" : "#06b6d4";
+        btnOk.style.color = peligro ? "#ffffff" : "#020617";
+        btnOk.textContent = peligro ? "Eliminar" : "Guardar";
+
+        modal.style.display = "flex";
+        (mostrarNombre ? inputNombre : inputPin).focus();
+
+        const cerrar = (resultado) => {
+            modal.style.display = "none";
+            btnOk.onclick = null;
+            btnCancel.onclick = null;
+            inputNombre.onkeydown = null;
+            inputPin.onkeydown = null;
+            resolve(resultado);
+        };
+
+        const confirmar = () => {
+            const nombre = inputNombre.value.trim();
+            const pin = inputPin.value.trim();
+            if (mostrarNombre && !nombre) {
+                inputNombre.focus();
+                return;
+            }
+            if (!pin) {
+                inputPin.focus();
+                return;
+            }
+            cerrar({ nombre, pin });
+        };
+
+        const manejarEnter = (e) => {
+            if (e.key === "Enter") confirmar();
+            if (e.key === "Escape") cerrar(null);
+        };
+
+        btnOk.onclick = confirmar;
+        btnCancel.onclick = () => cerrar(null);
+        inputNombre.onkeydown = manejarEnter;
+        inputPin.onkeydown = manejarEnter;
+    });
+    }
+
+    async function editarJuez(id, nombreViejo) {
+    const resp = await abrirModalCrud({
+        titulo: "Editar juez",
+        texto: `Cambia el nombre de "${nombreViejo}" e ingresa el PIN.`,
+        mostrarNombre: true,
+        valorInicial: nombreViejo
+    });
+    if (!resp || resp.nombre === nombreViejo) return;
+
+    const res = await fetch("/api/jueces/editar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, nombre: resp.nombre, pin: resp.pin })
+    });
+    const datos = await res.json();
+    notificar(datos.mensaje || datos.error, !res.ok);
+    if (res.ok) cargarDatos();
+    }
+
+    async function eliminarJuez(id, nombre) {
+    const resp = await abrirModalCrud({
+        titulo: "Retirar juez",
+        texto: `¿Retirar al juez "${nombre}" del panel?`,
+        peligro: true
+    });
+    if (!resp) return;
+
+    const res = await fetch("/api/jueces/eliminar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, pin: resp.pin })
+    });
+    const datos = await res.json();
+    notificar(datos.mensaje || datos.error, !res.ok);
+    if (res.ok) cargarDatos();
+    }
+
+    async function editarParticipante(nombreViejo) {
+    const resp = await abrirModalCrud({
+        titulo: "Editar participante",
+        texto: `Cambia el nombre de "${nombreViejo}" e ingresa el PIN.`,
+        mostrarNombre: true,
+        valorInicial: nombreViejo
+    });
+    if (!resp || resp.nombre === nombreViejo) return;
+
+    const res = await fetch("/api/participantes/editar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre_viejo: nombreViejo, nombre_nuevo: resp.nombre, pin: resp.pin })
+    });
+    const datos = await res.json();
+    notificar(datos.mensaje || datos.error, !res.ok);
+    if (res.ok) cargarDatos();
+    }
+
+    async function eliminarParticipante(nombre) {
+    const resp = await abrirModalCrud({
+        titulo: "Eliminar participante",
+        texto: `¿Eliminar a "${nombre}" de la competencia activa? Sus galas pasadas quedarán en el historial.`,
+        peligro: true
+    });
+    if (!resp) return;
+
+    const res = await fetch("/api/participantes/eliminar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, pin: resp.pin })
+    });
+    const datos = await res.json();
+    notificar(datos.mensaje || datos.error, !res.ok);
+    if (res.ok) cargarDatos();
+    }
+
+        // --- JUECES ---
+        async function agregarJuez() {
+            const input = document.getElementById("nuevoJuez");
+            const nombre = input.value.trim();
+            if (!nombre) return notificar("Escribe el nombre del juez", true);
+
+            const res = await fetch("/agregar-juez", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nombre })
+            });
+            const datos = await res.json();
+            notificar(datos.mensaje || datos.error, !res.ok);
+            if (res.ok) { input.value = ""; cargarDatos(); }
+        }
+
+
+
+        // --- CARGAR LISTAS ---
+        async function cargarDatos() {
+            const res = await fetch("/estado");
+            const datos = await res.json();
+
+            document.getElementById("galaTag").innerText = "GALA " + datos.numero_gala;
+
+            // Renderizar Participantes
+            const divPart = document.getElementById("listaParticipantes");
+            divPart.innerHTML = "";
+            // Nota: Para listar todos los activos usamos el ranking + los pendientes, o mejor añadimos lista_participante a /estado
+            (datos.lista_participante || []).forEach(nombre => {
+                divPart.innerHTML += `
+                    <div class="item-lista">
+                        <span class="item-nombre">${nombre}</span>
+                        <div class="acciones">
+                            <button class="btn-editar" onclick="editarParticipante('${nombre}')">✏️ Editar</button>
+                            <button class="btn-eliminar" onclick="eliminarParticipante('${nombre}')">🗑️ Eliminar</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Renderizar Jueces
+            const divJueces = document.getElementById("listaJueces");
+            divJueces.innerHTML = "";
+            datos.jueces.forEach(j => {
+                divJueces.innerHTML += `
+                    <div class="item-lista">
+                        <span class="item-nombre">${j.nombre}</span>
+                        <div class="acciones">
+                            <button class="btn-editar" onclick="editarJuez(${j.id}, '${j.nombre}')">✏️ Editar</button>
+                            <button class="btn-eliminar" onclick="eliminarJuez(${j.id}, '${j.nombre}')">🗑️ Eliminar</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        cargarDatos();
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <title>Votación Jueces - Yo Me Llamo</title>
+<style>
+    body {
+        min-height: 100vh;
+        background:
+            radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.22), transparent 48%),
+            radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.14), transparent 40%),
+            linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+        color: #f8fafc;
+    }
+    .top-bar {
+        max-width: 1000px;
+    }
+    .btn-volver {
+        background: rgba(30, 41, 59, 0.72);
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        backdrop-filter: blur(8px);
+        transition: all 0.25s ease;
+    }
+    .btn-volver:hover {
+        background: linear-gradient(135deg, #f5c542, #d4af37);
+        color: #0f172a;
+        border-color: #f5c542;
+        transform: translateY(-2px);
+    }
+    .caja {
+        width: 100%;
+        max-width: 420px;
+        background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-top: 4px solid #d4af37;
+        backdrop-filter: blur(10px);
+        color: #f8fafc !important;
+    }
+    @media (min-width: 768px) {
+        .caja {
+            max-width: 1000px;
+            background: transparent;
+            border: none;
+            box-shadow: none !important;
+            backdrop-filter: none;
+        }
+    }
+    h2 {
+        color: #f5c542;
+        letter-spacing: 1.5px;
+        text-shadow: 0 4px 22px rgba(245, 197, 66, 0.35);
+    }
+    .participante-box {
+        background: linear-gradient(180deg, rgba(30, 41, 59, 0.82) 0%, rgba(9, 14, 26, 0.88) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .participante-box span {
+        color: #94a3b8;
+        letter-spacing: 1.5px;
+    }
+    .participante-box strong {
+        color: #38bdf8;
+    }
+    .btn-nav {
+        background: #334155;
+        color: white;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        transition: 0.2s;
+    }
+    .btn-nav:hover:not(:disabled) {
+        background: #475569;
+        color: white;
+    }
+    select, input {
+        background-color: rgba(9, 14, 26, 0.85) !important;
+        color: white !important;
+        border: 1px solid rgba(148, 163, 184, 0.35) !important;
+    }
+    select:focus, input:focus {
+        background-color: rgba(9, 14, 26, 0.92) !important;
+        color: white !important;
+        border-color: #d4af37 !important;
+        box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.25) !important;
+    }
+    .btn-dorado {
+        background: linear-gradient(135deg, #f5c542 0%, #d4af37 100%);
+        color: #0f172a;
+        transition: 0.2s;
+    }
+    .btn-dorado:hover:not(:disabled) {
+        filter: brightness(1.08);
+        color: #0f172a;
+        transform: scale(1.02);
+    }
+    button:disabled, input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    #mensaje {
+        min-height: 22px;
+    }
+</style>
+
+</head>
+<body class="p-3 p-md-4 m-0">
+    <div class="top-bar d-flex justify-content-between align-items-center mx-auto mb-3 mb-md-4">
+        <a href="/" class="btn-volver btn btn-sm text-decoration-none rounded-pill px-3 py-2 fw-semibold">⬅ Menú Principal</a>
+        <span id="galaInfo" class="badge rounded-pill px-4 py-2 fs-6 border border-warning bg-warning bg-opacity-10" style="color: #d4af37; font-weight: bold;">GALA 1</span>
+    </div>
+
+    <div class="caja card p-4 p-md-3 rounded-4 shadow-lg mx-auto text-center">
+        <h2 class="h4 display-6 fw-bold mt-0 mb-3 mb-md-5" style="color: #d4af37;">⚖️ Cabina de Juez</h2>
+
+        <div class="row g-3 g-md-5 align-items-center">
+            <div class="col-12 col-md-6">
+                <div class="participante-box p-3 p-md-5 rounded-4 mb-3 shadow-lg">
+                    <span class="d-block small text-uppercase mb-2">Calificando a:</span>
+                    <strong id="nombreParticipante" class="fs-3 display-5 fw-bold d-block">Cargando...</strong>
+                </div>
+
+                <div class="nav-participantes d-flex gap-2 gap-md-3">
+                    <button type="button" class="btn-nav btn btn-sm w-50 py-2 py-md-3 rounded-3 fw-semibold fs-6" onclick="cambiarParticipante('/anterior_participante')">⬅ Anterior</button>
+                    <button type="button" class="btn-nav btn btn-sm w-50 py-2 py-md-3 rounded-3 fw-semibold fs-6" onclick="cambiarParticipante('/siguiente_participante')">Siguiente ➡</button>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <select id="juezId" class="form-select form-select-lg rounded-3 mb-3 py-md-3" onchange="actualizarBloqueoJuez()">
+                    {% for juez in jueces %}
+                        <option value="{{ juez.id }}">{{ juez.nombre }}</option>
+                    {% endfor %}
+                </select>
+
+                <input type="number" id="nota" class="form-control form-control-lg rounded-3 text-center fw-semibold py-md-3 fs-4 mb-3" placeholder="Nota (1.0 - 10.0)" step="0.1" min="1" max="10">
+
+                <button id="btnGuardar" class="btn btn-dorado btn-lg w-100 fw-bold rounded-3 py-2 py-md-3 shadow-sm" onclick="guardarVoto()">GUARDAR VOTO</button>
+                <p id="mensaje" class="mt-3 mb-0 fw-bold small"></p>
+            </div>
+        </div>
+    </div>
+
+    
+    <script>
+        let participanteAnterior = "";
+        let juecesActuales = [];
+
+        function actualizarBloqueoJuez() {
+            const idSeleccionado = parseInt(document.getElementById("juezId").value, 10);
+            const juez = juecesActuales.find(j => j.id === idSeleccionado);
+            const notaInput = document.getElementById("nota");
+            const btnGuardar = document.getElementById("btnGuardar");
+            const msg = document.getElementById("mensaje");
+
+            if (juez && juez.ya_voto) {
+                notaInput.value = juez.nota;
+                notaInput.disabled = true;
+                btnGuardar.disabled = true;
+                btnGuardar.innerText = "VOTO GUARDADO";
+                msg.style.color = "#facc15";
+                msg.innerText = "🔒 Ya votaste por este participante.";
+            } else {
+                notaInput.disabled = false;
+                btnGuardar.disabled = false;
+                btnGuardar.innerText = "GUARDAR VOTO";
+                if (msg.innerText.includes("Ya votaste")) {
+                    msg.innerText = "";
+                }
+            }
+        }
+
+        async function guardarVoto() {
+            const id = document.getElementById("juezId").value;
+            const notaInput = document.getElementById("nota");
+            const nota = parseFloat(notaInput.value);
+            const msg = document.getElementById("mensaje");
+
+            if (isNaN(nota) || nota < 1 || nota > 10) {
+                msg.style.color = "#f87171";
+                msg.innerText = "⚠️ Ingresa una nota válida entre 1 y 10";
+                return;
+            }
+
+            try {
+                const respuesta = await fetch("/votar", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: id, nota: nota })
+                });
+
+                const datos = await respuesta.json();
+                msg.style.color = respuesta.ok ? "#4ade80" : "#f87171";
+                msg.innerText = datos.mensaje || datos.error;
+                await sincronizarCabina();
+            } catch (error) {
+                msg.style.color = "#f87171";
+                msg.innerText = "Error de conexión con el servidor";
+            }
+        }
+
+        async function cambiarParticipante(ruta) {
+            const msg = document.getElementById("mensaje");
+            try {
+                const res = await fetch(ruta, { method: "POST" });
+                const datos = await res.json();
+                msg.style.color = res.ok ? "#38bdf8" : "#f87171";
+                msg.innerText = datos.mensaje || datos.error;
+                await sincronizarCabina();
+            } catch (error) {
+                msg.style.color = "#f87171";
+                msg.innerText = "Error al cambiar de participante";
+            }
+        }
+
+        async function sincronizarCabina() {
+            try {
+                const res = await fetch("/estado", { cache: "no-store" });
+                const datos = await res.json();
+
+                juecesActuales = datos.jueces || [];
+                document.getElementById("galaInfo").innerText = "GALA " + (datos.numero_gala || 1);
+                document.getElementById("nombreParticipante").innerText = datos.participante;
+
+                const select = document.getElementById("juezId");
+                const idsActuales = Array.from(select.options).map(o => o.value).join(",");
+                const idsNuevos = juecesActuales.map(j => String(j.id)).join(",");
+                if (idsActuales !== idsNuevos) {
+                    const seleccionado = select.value;
+                    select.innerHTML = "";
+                    juecesActuales.forEach(j => {
+                        const opt = document.createElement("option");
+                        opt.value = j.id;
+                        opt.text = j.nombre;
+                        select.appendChild(opt);
+                    });
+                    if (seleccionado) select.value = seleccionado;
+                }
+
+                if (participanteAnterior && participanteAnterior !== datos.participante) {
+                    document.getElementById("nota").value = "";
+                    document.getElementById("mensaje").innerText = "";
+                }
+                participanteAnterior = datos.participante;
+
+                actualizarBloqueoJuez();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        setInterval(sincronizarCabina, 1500);
+        sincronizarCabina();
+    </script>
+
+</body>
+</html>

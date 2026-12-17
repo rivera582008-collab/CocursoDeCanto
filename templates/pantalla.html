@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Pantalla Principal - Yo Me Llamo</title>
+<style>
+    body {
+        min-height: 100vh;
+        text-align: center;
+        background:
+            radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.22), transparent 48%),
+            radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.14), transparent 40%),
+            linear-gradient(165deg, #162447 0%, #0f172a 55%, #090e1a 100%);
+        color: #f8fafc;
+    }
+    .top-bar {
+        max-width: 1050px;
+    }
+    .btn-nav {
+        background: rgba(30, 41, 59, 0.72);
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        backdrop-filter: blur(8px);
+        transition: all 0.25s ease;
+    }
+    .btn-nav:hover {
+        background: linear-gradient(135deg, #f5c542, #d4af37);
+        color: #0f172a;
+        border-color: #f5c542;
+        transform: translateY(-2px);
+    }
+    h1 {
+        color: #f5c542;
+        letter-spacing: 3px;
+        text-shadow: 0 4px 24px rgba(245, 197, 66, 0.35);
+    }
+    h2 {
+        color: #e0f2fe;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        display: inline-block;
+        backdrop-filter: blur(8px);
+    }
+    .contenedor-jueces {
+        max-width: 1100px;
+    }
+    .tarjeta {
+        width: 280px;
+        min-height: 230px;
+        padding: 32px 24px;
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+        border: 2px solid rgba(148, 163, 184, 0.25);
+        border-top: 4px solid #38bdf8;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(10px);
+        transition: all 0.4s ease;
+    }
+    .tarjeta:hover {
+        transform: translateY(-6px);
+        border-color: rgba(56, 189, 248, 0.6);
+    }
+    .tarjeta h3 {
+        width: 100%;
+        text-align: center;
+        margin: 0 0 14px 0;
+        font-size: 24px;
+        font-weight: 700;
+        color: #f8fafc;
+        letter-spacing: 0.4px;
+    }
+    .tarjeta.listo {
+        border-color: #2ecc71;
+        border-top-color: #2ecc71;
+        box-shadow: 0 10px 30px rgba(46, 204, 113, 0.32);
+    }
+    .tarjeta.revelada {
+        border-color: #f5c542;
+        border-top-color: #fde047;
+        background: linear-gradient(180deg, rgba(66, 52, 16, 0.92) 0%, rgba(28, 25, 23, 0.95) 100%);
+        box-shadow: 0 12px 35px rgba(245, 197, 66, 0.42);
+        transform: scale(1.06);
+    }
+    .nota {
+        width: 100%;
+        text-align: center;
+        font-size: 76px;
+        font-weight: 800;
+        line-height: 1.1;
+        margin: 8px 0 0 0;
+        color: #f5c542;
+        text-shadow: 0 4px 20px rgba(245, 197, 66, 0.35);
+    }
+    .promedio-caja {
+        font-size: 36px;
+        color: #34d399;
+        letter-spacing: 1.5px;
+        text-shadow: 0 4px 22px rgba(52, 211, 153, 0.35);
+    }
+</style>
+</head>
+<body>
+    <div>
+        <div class="top-bar d-flex justify-content-between align-items-center flex-wrap gap-2 mx-auto mb-4">
+        <a href="/" class="btn-nav btn btn-sm text-decoration-none rounded-pill px-3 py-2 fw-semibold">⬅ Menú Principal</a>
+        <span id="galaActual" class="badge rounded-pill px-4 py-2 fs-6 border border-warning bg-warning bg-opacity-10" style="color: #d4af37; font-weight: bold;">GALA 1</span>
+        <a href="/ranking" class="btn-nav btn btn-sm text-decoration-none rounded-pill px-3 py-2 fw-semibold">🏆 Ver Tabla General ➡</a>
+    </div>
+
+    <h1 class="display-4 fw-bold mt-2 mb-3">🎤 YO ME LLAMO</h1>
+    <h2 id="nombreParticipante" class="h2 fw-semibold rounded-pill px-4 py-2 mb-5 shadow">Cargando...</h2>
+
+    <div class="contenedor-jueces d-flex justify-content-center gap-4 flex-wrap mx-auto my-2" id="tablero"></div>
+
+    <div class="promedio-caja mt-5 fw-bold text-uppercase" id="promedioFinal"></div>
+
+
+    <script>
+        async function actualizarPantalla() {
+            try {
+                const respuesta = await fetch("/estado");
+                const datos = await respuesta.json();
+
+                document.getElementById("galaActual").innerText = "GALA " + (datos.numero_gala || 1);
+                document.getElementById("nombreParticipante").innerText = "En Escenario: " + datos.participante;
+
+                const tablero = document.getElementById("tablero");
+                tablero.innerHTML = "";
+
+                datos.jueces.forEach(juez => {
+                    let textoNota = "❓";
+                    let claseEstado = "tarjeta";
+
+                    if (datos.mostrar_notas) {
+                        textoNota = juez.nota;
+                        claseEstado = "tarjeta revelada";
+                    } else if (juez.ya_voto) {
+                        textoNota = "✅";
+                        claseEstado = "tarjeta listo";
+                    }
+
+                    tablero.innerHTML += `
+                        <div class="${claseEstado}">
+                            <h3>${juez.nombre}</h3>
+                            <div class="nota">${textoNota}</div>
+                        </div>
+                    `;
+                });
+
+                const cajaPromedio = document.getElementById("promedioFinal");
+                if (datos.mostrar_notas) {
+                    cajaPromedio.innerText = "PROMEDIO FINAL: " + datos.promedio;
+                } else {
+                    cajaPromedio.innerText = "";
+                }
+            } catch (error) {
+                console.error("Error actualizando pantalla:", error);
+            }
+        }
+
+        setInterval(actualizarPantalla, 1000);
+        actualizarPantalla();
+    </script>
+    
+</body>
+</html>
